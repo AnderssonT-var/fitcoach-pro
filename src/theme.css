@@ -430,7 +430,8 @@ button.panel { border: 1px solid var(--line); }
 .kicker { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
 .ok-ink { color: var(--green-ink); } .warn-ink { color: var(--yellow-ink); } .bad-ink { color: var(--red-ink); }
 
-.rank-card { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.rank-card { display: flex; align-items: center; gap: 14px; padding: 14px 16px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.rank-card:hover { border-color: color-mix(in srgb, var(--blue) 40%, var(--line)); }
 .rank-badge { width: 46px; height: 46px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
   background: linear-gradient(160deg, color-mix(in srgb, var(--rk, #C98A3A) 34%, var(--surface)), var(--surface)); border: 1px solid color-mix(in srgb, var(--rk, #C98A3A) 55%, transparent); color: var(--rk, #C98A3A); }
 .rank-name { font-family: var(--display); font-size: 16px; color: var(--rk, #C98A3A); margin-left: 6px; }
@@ -541,3 +542,54 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .cl-comp { display: flex; flex-direction: column; align-items: flex-end; min-width: 54px; }
 .cl-comp strong { font-family: var(--display); font-size: 20px; line-height: 1.1; }
 .cl-comp span { font-size: 11px; color: var(--muted); }
+
+/* ============================================================
+   Insignias: rango en grande, escalera de rangos y logros
+   ============================================================ */
+.medal { --rk: #D9984A; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--rk);
+  border-radius: 30% 30% 46% 46% / 26% 26% 54% 54%;
+  background: radial-gradient(120% 90% at 30% 15%, color-mix(in srgb, var(--rk) 55%, var(--surface)), color-mix(in srgb, var(--rk) 14%, var(--surface)) 70%);
+  border: 1.5px solid color-mix(in srgb, var(--rk) 70%, transparent); }
+.medal.big { width: 84px; height: 92px; box-shadow: 0 0 0 6px color-mix(in srgb, var(--rk) 12%, transparent), 0 10px 34px color-mix(in srgb, var(--rk) 38%, transparent); }
+.medal.sm { width: 38px; height: 42px; }
+.medal.bronce, .badges-rank.bronce { --rk: #D9984A; } .medal.plata, .badges-rank.plata { --rk: #B8C4CC; }
+.medal.oro, .badges-rank.oro { --rk: #F5C451; } .medal.platino, .badges-rank.platino { --rk: #7FE7D9; }
+.medal.diamante, .badges-rank.diamante { --rk: #8FB8FF; } .medal.élite, .badges-rank.élite { --rk: var(--blue); }
+
+.badges { overflow: hidden; }
+.badges-hero { display: flex; align-items: center; gap: 18px; padding: 20px 20px 16px;
+  background: radial-gradient(90% 140% at 0% 0%, color-mix(in srgb, var(--blue) 12%, transparent), transparent 60%); }
+.badges-rank { font-family: var(--display); font-size: 28px; line-height: 1.05; margin: 2px 0 10px; color: var(--rk, var(--ink)); }
+.badges-count { text-align: center; padding-left: 16px; border-left: 1px solid var(--line); display: flex; flex-direction: column; }
+.badges-count strong { font-family: var(--display); font-size: 30px; color: var(--blue); line-height: 1; }
+.badges-count span { font-size: 11px; color: var(--muted); font-weight: 600; white-space: nowrap; margin-top: 4px; }
+
+.badges-ladder { display: flex; gap: 6px; overflow-x: auto; padding: 4px 20px 16px; scrollbar-width: none; }
+.badges-ladder::-webkit-scrollbar { display: none; }
+.ladder-step { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 64px; opacity: .38; }
+.ladder-step.on { opacity: 1; }
+.ladder-step:not(.on) .medal { --rk: var(--muted); }
+.ladder-step.now .medal { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--blue); }
+.ladder-name { font-size: 10.5px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+
+.badges-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; padding: 4px 20px 6px; }
+.logro { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); }
+.logro strong { display: block; font-size: 14px; line-height: 1.25; color: var(--muted); }
+.logro .tiny { display: block; margin-top: 2px; line-height: 1.35; }
+.logro-medal { width: 42px; height: 42px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  background: var(--surface-3); color: var(--muted); }
+.logro.on { background: linear-gradient(160deg, color-mix(in srgb, var(--blue) 10%, var(--surface-2)), var(--surface-2)); border-color: color-mix(in srgb, var(--blue) 40%, var(--line)); }
+.logro.on strong { color: var(--ink); }
+.logro.on .logro-medal { background: var(--blue); color: var(--on-accent); box-shadow: 0 0 18px color-mix(in srgb, var(--blue) 45%, transparent); }
+.logro-bar { position: relative; height: 6px; border-radius: 9px; background: var(--surface-3); margin-top: 8px; margin-right: 34px; }
+.logro-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 9px; background: color-mix(in srgb, var(--blue) 70%, var(--muted)); }
+.logro-bar em { position: absolute; right: -34px; top: -5px; font-style: normal; font-size: 11px; font-weight: 700; color: var(--muted); }
+.badges-help { padding: 8px 20px 18px; margin: 0; }
+@media (max-width: 520px) {
+  .badges-hero { gap: 14px; padding: 16px; }
+  .medal.big { width: 66px; height: 72px; }
+  .badges-rank { font-size: 23px; }
+  .badges-grid { grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 16px 6px; }
+  .logro { flex-direction: column; gap: 8px; }
+  .badges-ladder { padding: 4px 16px 14px; }
+}

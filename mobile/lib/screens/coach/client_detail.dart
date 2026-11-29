@@ -11,7 +11,7 @@ import '../../core/store.dart';
 import '../../core/techniques.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
-import '../shared/avatar_card.dart';
+import '../shared/badges.dart';
 import '../shared/messages.dart';
 import '../shared/progress_widgets.dart';
 import '../shared/tracking.dart';
@@ -155,7 +155,7 @@ class _Summary extends StatelessWidget {
       TagsEditor(key: ValueKey('tags-$clientId'), c: c),
       AdherenceChart(clientId),
       WeightChart(clientId, action: TextButton(onPressed: () => showWeightSheet(context, clientId), child: const Text('Registrar'))),
-      AvatarCard(clientId),
+      BadgesCard(clientId, mine: false),
       MuscleLoadPanel(clientId),
       VolumeChart(clientId),
       Records(clientId, editable: true),

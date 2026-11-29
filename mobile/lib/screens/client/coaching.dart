@@ -11,7 +11,9 @@ import '../../core/store.dart';
 import '../../ui/charts.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets.dart';
+import '../shared/badges.dart';
 import '../shared/tracking.dart';
+import '../shell.dart';
 
 String _fmt(num v) => v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
 
@@ -24,26 +26,24 @@ class RankCard extends StatelessWidget {
     final t = context.tok;
     final r = rankOf(xpOf(c, store.workoutsAll));
     final streak = dayStreak(c, store.workoutsAll);
+    final rc = tierColor(context, r.tier);
     return Panel(
+      onTap: () => goTab(context, 'progreso'),
       child: Row(children: [
-        Container(
-          width: 52, height: 52,
-          decoration: BoxDecoration(color: t.accentSoft, borderRadius: BorderRadius.circular(16), border: Border.all(color: t.accent.withValues(alpha: .5))),
-          alignment: Alignment.center,
-          child: Icon(Icons.military_tech_rounded, color: t.accent, size: 30),
-        ),
+        Medal(color: rc, size: 46),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              Expanded(child: Text(r.name, style: context.tt.titleLarge)),
+              Text('RANGO ', style: context.tt.labelSmall?.copyWith(letterSpacing: 1.4, fontWeight: FontWeight.w800, color: t.muted)),
+              Expanded(child: Text(r.name, style: context.tt.titleLarge?.copyWith(color: rc))),
               Text('${r.xp} XP', style: context.tt.titleSmall?.copyWith(color: t.accent)),
             ]),
             const Gap(8),
             Bar(r.pct),
             const Gap(6),
             Row(children: [
-              Expanded(child: Text(r.next == null ? 'Rango máximo' : '${r.to - r.xp} XP para ${r.next}', style: context.tt.bodySmall)),
+              Expanded(child: Text(r.next == null ? 'Rango máximo · ver insignias' : '${r.to - r.xp} XP para ${r.next} · ver insignias', style: context.tt.bodySmall)),
               Icon(Icons.local_fire_department_rounded, size: 16, color: streak > 0 ? const Color(0xFFFF7A1A) : t.muted),
               const SizedBox(width: 3),
               Text(plural(streak, 'día', 'días'), style: context.tt.labelMedium),

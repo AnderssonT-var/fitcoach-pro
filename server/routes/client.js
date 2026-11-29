@@ -60,16 +60,8 @@ clientRouter.put("/bests/:exId", h(async (req, res) => {
   res.json({ ok: true, ...r });
 }));
 
-/** Personaje 3D: el asesorado elige su aspecto (el desarrollo muscular sale de su progreso). */
-const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
-clientRouter.put("/avatar", h(async (req, res) => {
-  const { avatar } = parse(z.object({ avatar: z.object({
-    body: z.enum(["m", "f"]), skin: hex, hair: z.enum(["corto", "rapado", "rizado", "calvo", "largo", "coleta", "mono"]), hairColor: hex,
-    outfit: z.enum(["tank", "tee", "none", "top"]), top: hex, bottom: hex, shoes: hex, eyes: hex.optional(), face: z.enum(["normal", "redondo", "ovalado", "cuadrado"]).optional(), name: z.string().trim().max(24).default(""),
-  }) }), req.body);
-  await editMine(req.user.id, (d) => { d.avatar = avatar; });
-  res.json({ ok: true });
-}));
+/** El personaje 3D se quitó: las apps viejas que aún envíen su aspecto reciben «listo» y no se guarda nada. */
+clientRouter.put("/avatar", (_req, res) => res.json({ ok: true }));
 
 /** Modo atleta del administrador: se arma su propia rutina (solo si se entrena a sí mismo). */
 clientRouter.put("/routine", h(async (req, res) => {

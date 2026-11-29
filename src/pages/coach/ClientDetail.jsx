@@ -11,7 +11,7 @@ import { useApp } from "../../context";
 import {
   addBodyWeight, clientById, deleteClient, paymentStatus, resetClientPassword, updateClient, useDB, userById, weekStreak, workoutsOf,
 } from "../../store/db";
-import AvatarPanel from "../../avatar/AvatarPanel";
+import BadgesPanel from "../shared/Badges";
 import { MuscleLoadPanel } from "../../workout/MuscleLoad";
 import { CheckinsTab, ComplianceCard, HabitsTab, NutritionTab, OnboardingAnswers, ProgramTab, TagsEditor } from "./CoachCoaching";
 import { pendingReviews } from "../../lib/coaching";
@@ -110,7 +110,7 @@ function Summary({ clientId, onTab }) {
         <WeightChart clientId={clientId} />
       </div>
       <TagsEditor c={c} key={`tags-${clientId}`} />
-      <AvatarPanel clientId={clientId} />
+      <BadgesPanel clientId={clientId} mine={false} />
       <MuscleLoadPanel clientId={clientId} />
       <div className="grid-2">
         <VolumeChart clientId={clientId} />

@@ -16,11 +16,12 @@ import { ago, date } from "../../lib/format";
 /* ---------- rango, XP y racha ---------- */
 export function RankCard({ c }) {
   const db = useDB();
+  const { go } = useApp();
   const ws = workoutsOf(db, c.userId);
   const r = rankOf(xpOf(c, ws));
   const streak = dayStreak(c, ws);
   return (
-    <section className="panel rank-card">
+    <button type="button" className="panel rank-card" onClick={() => go("progreso")} aria-label={`Rango ${r.name}: ver tus insignias`}>
       <span className={`rank-badge ${r.tier}`} aria-hidden="true"><Icon name="shield" size={24} /></span>
       <div className="grow" style={{ minWidth: 0 }}>
         <div style={{ whiteSpace: "nowrap" }}><span className="kicker">Rango</span><strong className={`rank-name ${r.tier}`}>{r.name}</strong></div>
@@ -33,7 +34,7 @@ export function RankCard({ c }) {
         <strong className="num">{streak}</strong>
         <span>{streak === 1 ? "día racha" : "días racha"}</span>
       </div>
-    </section>
+    </button>
   );
 }
 

@@ -553,9 +553,8 @@ class AppStore extends ChangeNotifier {
       case 'noteDel':
         final c = client(a['clientId'] as int?);
         if (c != null) sub(c, 'notes').removeWhere((n) => n is Map && n['id'] == a['id']);
-      case 'avatar':
-        final c = client(a['clientId'] as int?);
-        if (c != null) c['avatar'] = a['avatar'];
+      case 'avatar': // el personaje 3D se quitó: cambios viejos guardados sin conexión se ignoran
+        break;
       case 'routine':
         final c = client(a['clientId'] as int?);
         if (c != null) c[a['slot'] == 'plan' ? 'planRoutine' : 'routine'] = a['routine'];
@@ -956,7 +955,6 @@ class AppStore extends ChangeNotifier {
 
   // Reseñas: el asesorado escribe la suya; el entrenador la aprueba (sale en su página) o la rechaza (se borra)
   /// Personaje 3D: el asesorado elige su aspecto (los músculos los gana entrenando).
-  Future<ApiResult> saveAvatar(J avatar) => _act('PUT', '/api/client/avatar', {'avatar': avatar}, 'avatar', {'clientId': meId, 'avatar': avatar}, 'Tu personaje');
   Future<ApiResult> correctBest(int clientId, int exId, double weight, int reps) =>
       _act('PUT', clientId == meId ? '/api/client/bests/$exId' : '/api/coach/clients/$clientId/bests/$exId', {'weight': weight, 'reps': reps});
   Future<ApiResult> saveMyReview(J r) => _act('PUT', '/api/client/review', r);
