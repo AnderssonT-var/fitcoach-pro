@@ -13,8 +13,8 @@ Escribe:
   $MEDIA_OUT/a/<id>.webp            animación (180x180)
   $MEDIA_OUT/t/<id>.webp            miniatura
 
-Además agrega EXTRAS: ejercicios que no están en el dataset, con animación propia hecha con el
-personaje 3D (tools/anim: render.cjs + pack.py). Sus medios se generan aparte, con ids desde 20000.
+Además agrega EXTRAS: ejercicios que no están en el dataset (ids 20000+). Sus animaciones (Gym visual,
+con licencia) se generan aparte con tools/exercises/extras.py.
 """
 import json, os, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -92,19 +92,28 @@ def convert(job):
     return nid
 
 
-EXTRAS = [  # ejercicios propios (ids 20000+), animación hecha con tools/anim
+EXTRAS = [  # ejercicios que no trae el dataset (ids 20000+); animación con tools/exercises/extras.py
     {"id": 20001, "name": "Sentadilla péndulo", "muscle": "Cuádriceps", "equipment": "Máquina", "level": "Intermedio", "type": "Fuerza",
      "primary": ["quadriceps"], "secondary": ["glutes", "hamstrings", "calves"],
-     "cues": "Espalda pegada al respaldo y talones apoyados; deja que las rodillas pasen la punta del pie y baja hasta el fondo sin despegar la cadera.",
+     "cues": "Espalda pegada al respaldo y talones apoyados; deja que las rodillas pasen la punta del pie y baja hasta el fondo.",
      "steps": ["Sube a la plataforma inclinada con los pies al ancho de la cadera y apoya la espalda en el respaldo.",
                "Coloca los hombros bajo las almohadillas y sujeta los agarres.",
                "Quita el seguro y baja doblando las rodillas: el brazo del péndulo te lleva hacia abajo y un poco hacia atrás.",
                "Baja hasta que los muslos pasen la paralela, con los talones apoyados.",
                "Empuja con todo el pie para volver arriba sin bloquear del todo las rodillas."],
-     "sets": 4, "reps": "8-12", "rest": 120, "images": 0, "media": 1},
+     "sets": 4, "reps": "8-12", "rest": 120, "images": 0, "media": 2},  # media 2: reemplazó a una animación anterior
+    {"id": 20002, "name": "Belt squat", "muscle": "Cuádriceps", "equipment": "Máquina", "level": "Principiante", "type": "Fuerza",
+     "primary": ["quadriceps"], "secondary": ["glutes", "hamstrings", "calves"],
+     "cues": "La carga va en la cadera con el cinturón: cero presión en la espalda. Torso erguido y rodillas en línea con los pies.",
+     "steps": ["Ponte el cinturón en la cadera y engánchalo a la cadena de la máquina.",
+               "Sube a la plataforma con los pies algo más abiertos que la cadera y sujeta las barras del frente.",
+               "Quita el seguro y baja doblando rodillas y cadera, con el pecho arriba.",
+               "Baja hasta que los muslos pasen la paralela, sin despegar los talones.",
+               "Empuja con todo el pie para subir y aprieta los glúteos arriba."],
+     "sets": 4, "reps": "10-12", "rest": 120, "images": 0, "media": 1},
 ]
 # ids viejos que corresponden a un ejercicio propio (tienen prioridad sobre mapa.txt)
-EXTRA_MAP = {"194": 20001}
+EXTRA_MAP = {"194": 20001, "195": 20002}
 
 
 def main():
@@ -139,10 +148,10 @@ def main():
         done = sum(1 for _ in ex.map(convert, jobs, chunksize=16))
     print("medios:", done)
 
-    head = ("/* Biblioteca de ejercicios precargada (1.325).\n"
+    head = ("/* Biblioteca de ejercicios precargada (1.326).\n"
             "   Datos: exercises-dataset de hasaneyldrm (MIT), nombres traducidos al español.\n"
             "   Animaciones: © Gym visual — https://gymvisual.com/ (con licencia), servidas en /media/ejercicios/a|t/<id>.webp;\n"
-            "   las de ids 20000+ son propias, hechas con el personaje 3D (tools/anim).\n"
+            "   las de ids 20000+ (no vienen en el dataset) se generan con tools/exercises/extras.py.\n"
             "   Generado con tools/exercises/build.py: no editar a mano. */\n\n")
     with open(os.path.join(ROOT, "src/store/exercises.js"), "w", encoding="utf-8") as f:
         f.write(head + "export const EXERCISE_LIBRARY = " + json.dumps(lib, ensure_ascii=False, separators=(",", ":")) + ";\n")

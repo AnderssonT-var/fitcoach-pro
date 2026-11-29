@@ -52,11 +52,14 @@ List<String> musclesOfRegion(String r) => [if (regionMuscle[r] != null) regionMu
 /// Imagen local del ejercicio (o la foto subida por el entrenador).
 String? exerciseAsset(J ex, [int frame = 0]) {
   // Biblioteca v2: miniatura (t) y animación (a) de Gym visual, servidas por vytra.fit
-  if (ex.i('media') > 0) return '$apiBase/media/ejercicios/${frame > 0 ? 'a' : 't'}/${ex.i('id')}.webp';
+  if (ex.i('media') > 0) return '$apiBase/media/ejercicios/${frame > 0 ? 'a' : 't'}/${ex.i('id')}.webp${_mv(ex)}';
   final imgs = ex.i('images');
   if (imgs <= 0) return null;
   return 'assets/ejercicios/${ex.i('id')}-${frame.clamp(0, imgs - 1)}.webp';
 }
 
 /// Animación de la técnica (null si el ejercicio no tiene).
-String? exerciseAnim(J ex) => ex.sn('photo') == null && ex.i('media') > 0 ? '$apiBase/media/ejercicios/a/${ex.i('id')}.webp' : null;
+String? exerciseAnim(J ex) => ex.sn('photo') == null && ex.i('media') > 0 ? '$apiBase/media/ejercicios/a/${ex.i('id')}.webp${_mv(ex)}' : null;
+
+/// `media` es la versión de la animación: mayor que 1 agrega ?v= para no usar la copia vieja guardada.
+String _mv(J ex) => ex.i('media') > 1 ? '?v=${ex.i('media')}' : '';

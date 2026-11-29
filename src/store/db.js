@@ -477,14 +477,16 @@ export const exerciseById = (s, id) => s.exercises.find((e) => e.id === id) || {
 
 /* Biblioteca: miniatura fija (t) y animación (a) de Gym visual, servidas por el servidor en /media */
 const media = () => `${isNativeApp() ? apiBaseUrl() : import.meta.env.BASE_URL.replace(/\/$/, "")}/media/ejercicios`;
+// `media` es la versión de la animación: si es mayor que 1 se agrega ?v= para no usar la copia vieja guardada
+const mv = (ex) => (ex.media > 1 ? `?v=${ex.media}` : "");
 export function exerciseImage(ex, frame = 0) {
   if (ex?.photo) return ex.photo;
-  if (ex?.media) return frame > 0 ? `${media()}/a/${ex.id}.webp` : `${media()}/t/${ex.id}.webp`;
+  if (ex?.media) return frame > 0 ? `${media()}/a/${ex.id}.webp${mv(ex)}` : `${media()}/t/${ex.id}.webp${mv(ex)}`;
   if (!ex?.images) return null;
   return `${import.meta.env.BASE_URL}ejercicios/${ex.id}-${Math.min(frame, ex.images - 1)}.webp`;
 }
 /** Animación de la técnica (o null si el ejercicio no tiene). */
-export const exerciseAnim = (ex) => (ex?.media && !ex.photo ? `${media()}/a/${ex.id}.webp` : null);
+export const exerciseAnim = (ex) => (ex?.media && !ex.photo ? `${media()}/a/${ex.id}.webp${mv(ex)}` : null);
 
 export function licenseStatus(l) {
   if (l.revoked) return "revoked";
