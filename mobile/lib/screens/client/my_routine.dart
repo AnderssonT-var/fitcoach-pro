@@ -51,7 +51,9 @@ class _MyRoutineState extends State<MyRoutine> {
       final day = days.where((d) => d.s('id') == dayId).firstOrNull ?? days.first;
       final active = store.hasActive(id);
       final trial = trialInfo(c);
-      final exs = day.lm('exercises');
+      // Planificación por semanas: el servidor manda la semana que toca; lo que no se hace esta semana viene con "off"
+      final week = routine.m('week');
+      final exs = day.lm('exercises').where((e) => !e.b('off')).toList();
       final ss = supersets(exs);
 
       return TabPage(children: [
@@ -62,12 +64,21 @@ class _MyRoutineState extends State<MyRoutine> {
           Text('${routine.s('goal')} · ${routine.i('frequency')} entrenamientos por semana${store.selfCoached ? '' : ' · preparada por ${coach.s('name')}'}', style: context.tt.bodyMedium),
           if (store.selfCoached) Padding(padding: const EdgeInsets.only(top: 8), child: OutlinedButton.icon(onPressed: () => openOwnRoutineEditor(context), icon: const Icon(Icons.edit_rounded, size: 18), label: const Text('Editar mi rutina'))),
         ]),
+        if (week != null)
+          Panel(child: Row(children: [
+            Icon(Icons.calendar_month_rounded, color: t.accent),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(weekLabel(week), style: context.tt.titleMedium),
+              Text(weekHint(week), style: context.tt.bodySmall),
+            ])),
+          ])),
         if (routine.s('notes').isNotEmpty)
           NoteBox(icon: Icons.sticky_note_2_rounded, child: Text.rich(TextSpan(children: [
             if (!store.selfCoached) TextSpan(text: '$coachFirst: ', style: const TextStyle(fontWeight: FontWeight.w700)),
             TextSpan(text: routine.s('notes')),
           ]))),
-        ChoiceRow<String>(scroll: true, options: [for (final d in days) (d.s('id'), '${d.s('name')}  ${d.lm('exercises').length}')], value: day.s('id'), onChanged: (v) => setState(() => dayId = v)),
+        ChoiceRow<String>(scroll: true, options: [for (final d in days) (d.s('id'), '${d.s('name')}  ${d.lm('exercises').where((e) => !e.b('off')).length}')], value: day.s('id'), onChanged: (v) => setState(() => dayId = v)),
         Row(children: [
           Expanded(child: Text('${exs.length} ejercicios · unos ${estimateMin(day)} minutos', style: context.tt.bodySmall)),
           FilledButton.icon(
@@ -133,10 +144,18 @@ class _ExerciseCard extends StatelessWidget {
                 ]),
                 Text('${info.s('muscle')} · ${info.s('equipment')}', style: context.tt.bodySmall),
                 const Gap(6),
-                Text.rich(TextSpan(children: [
-                  TextSpan(text: '${e.s('sets')} × ${e.s('reps')}', style: context.tt.titleLarge),
-                  TextSpan(text: '   descanso ${clock(parseRest(e['rest']))}', style: context.tt.bodySmall),
-                ])),
+                if (e.l('rx').isNotEmpty) ...[
+                  for (final r in e.lm('rx'))
+                    Text.rich(TextSpan(children: [
+                      if (r.s('label').isNotEmpty) TextSpan(text: '${r.s('label')}: ', style: context.tt.bodySmall),
+                      TextSpan(text: r.s('text'), style: context.tt.titleMedium),
+                    ])),
+                  Text('descanso ${clock(parseRest(e['rest']))}', style: context.tt.bodySmall),
+                ] else
+                  Text.rich(TextSpan(children: [
+                    TextSpan(text: '${e.s('sets')} × ${e.s('reps')}', style: context.tt.titleLarge),
+                    TextSpan(text: '   descanso ${clock(parseRest(e['rest']))}', style: context.tt.bodySmall),
+                  ])),
               ]),
             ),
           ]),
@@ -150,6 +169,8 @@ class _ExerciseCard extends StatelessWidget {
             if (effort != null || tempo != null)
               Padding(padding: const EdgeInsets.only(top: 6), child: Text([effortHelp(effort), tempoHelp(tempo)].where((x) => x.isNotEmpty).join(' · '), style: context.tt.bodySmall)),
           ],
+          if (e.s('weekNote').isNotEmpty)
+            Padding(padding: const EdgeInsets.only(top: 10), child: NoteBox(icon: Icons.calendar_month_rounded, child: Text(e.s('weekNote')))),
           if (info.s('cues').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(info.s('cues'), style: context.tt.bodyMedium)),
           if (e.s('notes').isNotEmpty)
             Padding(
@@ -189,3 +210,17 @@ Future<void> openOwnRoutineEditor(BuildContext context) => push(context, Scaffol
       appBar: AppBar(title: const Text('Mi rutina')),
       body: RoutineEditor(clientId: store.meId!, self: true),
     ));
+
+/// "Semana 3 de 12 · Volumen" (planificación por semanas).
+String weekLabel(J w) {
+  final block = w.s('block');
+  return 'Semana ${w.i('n')} de ${w.i('total')}${block.isNotEmpty ? ' · $block' : ''}${w.b('deload') && !w.b('test') ? ' · descarga' : ''}${w.b('test') && block != 'Prueba' ? ' · prueba' : ''}';
+}
+
+String weekHint(J w) {
+  if (w.s('status') == 'before') return 'El plan todavía no empieza: esta es la semana 1.';
+  if (w.s('status') == 'after') return 'Terminaste el plan. Puedes repetirlo o pedir uno nuevo.';
+  if (w.b('test')) return 'Semana de prueba: toca ver tu nuevo máximo.';
+  if (w.b('deload')) return 'Semana de descarga: menos series y pesos más livianos para recuperarte.';
+  return 'Los kilos y series de abajo son los de esta semana.';
+}

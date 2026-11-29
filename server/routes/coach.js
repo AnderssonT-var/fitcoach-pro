@@ -15,7 +15,7 @@ import { notifyLater } from "../notify.js";
 import { insertClient, newTrial, trialConcept } from "../clients.js";
 import { RESERVED_SLUGS, log, normalizeCode, ownClient, slugify } from "./common.js";
 import { coachCoaching } from "./coaching.js";
-import { routineSchema, measurementSchema, photosSchema, exerciseSchema, deleteClientData } from "./schemas.js";
+import { routineSchema, keepPlan, measurementSchema, photosSchema, exerciseSchema, deleteClientData } from "./schemas.js";
 
 export const router = Router();
 const plural = (m) => `${m} ${m === 1 ? "mes" : "meses"}`;
@@ -200,8 +200,8 @@ router.put("/clients/:id/routine", h(async (req, res) => {
   await editClient(req.user.id, req.params.id, (d) => {
     if (slot === "plan") {
       if (!d.trial || !["active", "ended"].includes(d.trial.status)) throw bad("Este cliente no está en plan de prueba.");
-      d.planRoutine = routine;
-    } else d.routine = routine;
+      d.planRoutine = keepPlan(d.planRoutine, routine);
+    } else d.routine = keepPlan(d.routine, routine);
   });
   if (slot === "current" && routine) notifyLater(+req.params.id, { title: "Tu rutina se actualizó", body: `${req.user.name.split(" ")[0]} actualizó «${routine.name || "tu rutina"}». Ábrela para ver los cambios.`, page: "rutina", tag: "routine", kind: "routine" });
   res.json({ ok: true });

@@ -1,6 +1,7 @@
 /* Arma los datos que ve cada usuario según su rol.
    Nada fuera de su alcance sale del servidor. */
 import { reviewOut } from "./reviews.js";
+import { resolveRoutine } from "../src/lib/plan.js";
 import { knex, J, bool } from "./db.js";
 import { signedUrl } from "./files.js";
 import { config } from "./config.js";
@@ -85,6 +86,9 @@ export function clientOut(c, photos = [], user = null, { withNotes = true } = {}
   // Fotos de comidas: URL firmada en lugar del id del archivo
   for (const day of Object.values(data.foodLog || {})) for (const e of day.entries || []) { e.photoUrl = signedUrl(e.photo); delete e.photo; }
   if (!withNotes) { delete data.notes; delete data.planRoutine; } // el plan completo es sorpresa hasta que se activa
+  // Planificación por semanas: "routine" llega con la semana que toca ya calculada (kilos, series, variantes);
+  // "routineBase" es la rutina completa para el editor y la vista del plan.
+  if (data.routine?.plan?.weeks) { data.routineBase = data.routine; data.routine = resolveRoutine(data.routine); }
   return {
     ...data, userId: c.user_id, coachId: c.coach_id, active: bool(c.active),
     photoConsent: user ? bool(user.photo_consent) : false,

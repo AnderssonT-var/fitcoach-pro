@@ -14,7 +14,7 @@ import { notifyLater, setRestAlarm } from "../notify.js";
 import { mapEx } from "../exmap.js";
 import { clientCoaching } from "./coaching.js";
 import { coachRules, saveAudio } from "../coaching.js";
-import { deleteClientData, MESSAGE_TAGS, photosSchema, profileSchema, routineSchema, sessionSchema } from "./schemas.js";
+import { deleteClientData, MESSAGE_TAGS, photosSchema, profileSchema, routineSchema, keepPlan, sessionSchema } from "./schemas.js";
 
 /* ============================================================
    Cuenta del asesorado: exportar y eliminar (siempre disponibles)
@@ -75,7 +75,7 @@ clientRouter.put("/avatar", h(async (req, res) => {
 clientRouter.put("/routine", h(async (req, res) => {
   if (!req.selfCoached) throw forbidden("Tu rutina la arma tu entrenador.");
   const { routine } = parse(z.object({ routine: routineSchema.nullable(), slot: z.enum(["current", "plan"]).optional() }), req.body);
-  await editMine(req.user.id, (d) => { d.routine = routine; });
+  await editMine(req.user.id, (d) => { d.routine = keepPlan(d.routine, routine); });
   res.json({ ok: true });
 }));
 

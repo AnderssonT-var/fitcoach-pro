@@ -541,7 +541,9 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                 Expanded(child: Text(info.s('name'), style: context.tt.titleLarge?.copyWith(fontSize: 18))),
               ]),
               const Gap(2),
-              Text('Objetivo ${target.s('sets')} × ${target.s('reps')} · descanso ${clock(parseRest(target['rest']))}', style: context.tt.bodySmall),
+              ex.s('rx').isNotEmpty
+                  ? Text('Plan: ${ex.s('rx')} · descanso ${clock(parseRest(target['rest']))}', style: context.tt.bodySmall?.copyWith(fontWeight: FontWeight.w700))
+                  : Text('Objetivo ${target.s('sets')} × ${target.s('reps')} · descanso ${clock(parseRest(target['rest']))}', style: context.tt.bodySmall),
               if (best != null && best.n('weight') > 0)
                 Padding(padding: const EdgeInsets.only(top: 2), child: Text('Récord ${kg(best.n('weight'))} kg', style: TextStyle(color: t.gold, fontWeight: FontWeight.w700, fontSize: 12.5))),
             ]),
@@ -580,7 +582,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(children: [
             SizedBox(width: 30, child: Text('#', textAlign: TextAlign.center, style: context.tt.labelSmall)),
-            Expanded(flex: 5, child: Text('Anterior', style: context.tt.labelSmall)),
+            Expanded(flex: 5, child: Text(sets.any((x) => x.b('planned')) ? 'Plan' : 'Anterior', style: context.tt.labelSmall)),
             Expanded(flex: 4, child: Text('Kg', textAlign: TextAlign.center, style: context.tt.labelSmall)),
             const SizedBox(width: 8),
             Expanded(flex: 4, child: Text('Reps', textAlign: TextAlign.center, style: context.tt.labelSmall)),
@@ -607,7 +609,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                 ),
               ),
             ),
-            prev: x['prevWeight'] != null ? '${kg(x.n('prevWeight'))} × ${x.s('prevReps')}' : '—',
+            prev: '${x.s('label').isNotEmpty ? '${x.s('label')} · ' : ''}${x['prevWeight'] != null ? '${kg(x.n('prevWeight'))} × ${x.s('prevReps')}' : '—'}',
             weightKey: 'w$si', weight: x.s('weight'), weightHint: x['prevWeight'] != null ? kgRaw(x.n('prevWeight')) : 'kg',
             repsKey: 'r$si', reps: x.s('reps'), repsHint: '${x['prevReps'] ?? repsLow(target['reps']) ?? ''}',
             done: x.b('done'), next: widget.isCurrent && dropNext == null && si == next,

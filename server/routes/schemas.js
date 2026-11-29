@@ -15,18 +15,53 @@ const tempoSchema = z.string().trim().toUpperCase().max(11).refine((t) => t === 
 
 export const MESSAGE_TAGS = ["comentario", "nota", "tecnica", "molestia"];
 
+/* Planificación por semanas (ver src/lib/plan.js) */
+const repsVal = z.union([z.string(), z.number()]).transform((v) => String(v).slice(0, 20));
+const lineSchema = z.object({
+  sets: z.number().int().min(1).max(20), reps: repsVal,
+  pct: z.number().min(0).max(130).optional().nullable(), kg: z.number().min(0).max(1000).optional().nullable(),
+  label: str(40).optional(),
+});
+const weekSchema = z.object({
+  w: z.number().int().min(1).max(52), lines: z.array(lineSchema).max(8).default([]),
+  effort: effortSchema.optional(), note: str(200).optional(), skip: z.boolean().optional(),
+});
+export const trainingPlanSchema = z.object({
+  start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), weeks: z.number().int().min(1).max(52),
+  tzOffset: z.number().int().min(-840).max(840).optional().default(-300), round: z.number().min(0.25).max(10).optional().default(2.5),
+  blocks: z.array(z.object({ name: str(40), from: z.number().int().min(1).max(52), to: z.number().int().min(1).max(52) })).max(12).default([]),
+  deloads: z.array(z.number().int().min(1).max(52)).max(52).default([]),
+  test: z.number().int().min(1).max(52).optional().nullable(),
+  maxes: z.array(z.object({ key: str(20).min(1), name: str(60), kg: z.number().min(0).max(1000), exId: z.number().int().positive().transform(mapEx).optional() })).max(10).default([]),
+  manualWeek: z.number().int().min(1).max(52).optional().nullable(),
+  note: str(500).optional(),
+});
+/** Si llega la rutina ya calculada para una semana (con "base"), se recupera lo original. */
+function restoreBase(e) {
+  if (!e || typeof e !== "object" || !e.base || typeof e.base !== "object") return e;
+  const { base, ...x } = e;
+  if (Array.isArray(x.weeks) && x.weeks.length) return { ...x, exId: x.alt && +x.exId === +x.alt.exId ? base.exId : x.exId, sets: base.sets ?? x.sets, reps: base.reps ?? x.reps, effort: base.effort };
+  const out = { ...x };
+  if (x.alt && +x.exId === +x.alt.exId) out.exId = base.exId;
+  if (+base.sets > 0 && +x.sets === Math.ceil(+base.sets / 2) && +x.sets !== +base.sets) out.sets = base.sets; // series de descarga
+  return out;
+}
+
 export const routineSchema = z.object({
   name: str(80).default(""), goal: str(40).default(""), frequency: z.number().int().min(1).max(7), notes: str(1000).default(""),
+  plan: trainingPlanSchema.optional().nullable(),
   days: z.array(z.object({
     id: str(40), name: str(60),
-    exercises: z.array(z.object({
+    exercises: z.array(z.preprocess(restoreBase, z.object({
       uid: str(40).optional(), exId: z.number().int().positive().transform(mapEx), sets: z.number().int().min(1).max(20),
       reps: z.union([z.string(), z.number()]).transform((v) => String(v).slice(0, 20)), rest: z.number().int().min(0).max(900),
       notes: str(300).optional().default(""),
       technique: z.enum(["normal", "dropset"]).optional().default("normal"),
       drops: dropSchema.optional(),
       linkNext: z.boolean().optional(), effort: effortSchema.optional(), tempo: tempoSchema.optional(),
-    }).transform((e) => (e.technique === "dropset" && e.drops ? e : { ...e, technique: "normal", drops: undefined }))).max(40),
+      max: str(20).optional(), weeks: z.array(weekSchema).max(52).optional(),
+      alt: z.object({ from: z.number().int().min(1).max(52), exId: z.number().int().positive().transform(mapEx) }).optional(),
+    }).transform((e) => (e.technique === "dropset" && e.drops ? e : { ...e, technique: "normal", drops: undefined })))).max(40),
   })).min(1).max(7),
 });
 
@@ -68,6 +103,7 @@ const setSchema = z.object({
   reps: z.union([z.string(), z.number()]).transform((v) => String(v).slice(0, 10)),
   prevWeight: z.number().nullable().optional(), prevReps: z.number().nullable().optional(), done: z.boolean(),
   kind: z.enum(["w", "f"]).optional(), // w = calentamiento (no cuenta para récords), f = al fallo
+  planned: z.boolean().optional(), label: str(40).optional(), // planificación por semanas
   drops: z.array(z.object({
     weight: z.union([z.string(), z.number()]).transform((v) => String(v).slice(0, 10)),
     reps: z.union([z.string(), z.number()]).transform((v) => String(v).slice(0, 10)),
@@ -79,7 +115,7 @@ export const sessionSchema = z.object({
   startedAt: z.string().max(30), restEndsAt: z.number().nullable().optional(), restTotal: z.number().optional().default(0),
   focus: z.number().int().min(0).max(60).optional(),
   exercises: z.array(z.object({
-    exId: z.number().int().positive().transform(mapEx), notes: str(300).optional().default(""),
+    exId: z.number().int().positive().transform(mapEx), notes: str(300).optional().default(""), rx: str(200).optional(),
     target: z.object({ sets: z.number(), reps: z.string().max(20), rest: z.number(), drop: dropSchema.optional(),
       linkNext: z.boolean().optional(), effort: effortSchema.optional(), tempo: tempoSchema.optional() }),
     sets: z.array(setSchema).max(30),
@@ -111,4 +147,20 @@ export async function deleteClientData(userId) {
   }
   for (const p of photos) await deleteFile(p.file_id);
   for (const f of receipts) await deleteFile(f.id);
+}
+
+/** Un editor que no conoce la planificación por semanas (por ejemplo, una app vieja) manda la rutina
+    sin "plan" ni "weeks": se conserva lo que ya estaba guardado. Para quitarlos hay que mandarlos vacíos. */
+export function keepPlan(prev, next) {
+  if (!next || !prev?.plan) return next;
+  if (next.plan === undefined) next.plan = prev.plan;
+  const old = new Map(prev.days.flatMap((d) => d.exercises).filter((e) => e.uid).map((e) => [e.uid, e]));
+  for (const d of next.days) for (const e of d.exercises) {
+    const o = e.uid && old.get(e.uid);
+    if (!o) continue;
+    if (e.weeks === undefined && o.weeks) e.weeks = o.weeks;
+    if (e.max === undefined && o.max) e.max = o.max;
+    if (e.alt === undefined && o.alt) e.alt = o.alt;
+  }
+  return next;
 }

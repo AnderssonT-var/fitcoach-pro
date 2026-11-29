@@ -196,6 +196,7 @@ export default function WorkoutSession({ clientId, onClose }) {
               <ExerciseCard key={ei} refEl={(el) => (cards.current[ei] = el)} ex={ex} isCurrent={ei === current} ssLabel={b.kind === "superset" ? `${b.letter}${k + 1}` : null}
                 info={exerciseById(db, ex.exId)} best={bestSet(db, clientId, ex.exId)} coachFirst={coachFirst} chatNote={lastExerciseNote(db, client.coachId, clientId, ex.exId)}
                 onToggle={(si) => toggle(ei, si)} onEdit={(si, k2, v) => edit(ei, si, k2, v)}
+                onLighten={() => upd((a) => { for (const st of a.exercises[ei].sets) if (st.planned && !st.done && st.weight === "" && st.prevWeight != null) st.prevWeight = Math.round((st.prevWeight * 0.95) / 2.5) * 2.5; })}
                 onToggleDrop={(si, di) => toggleDrop(ei, si, di)} onEditDrop={(si, di, k2, v) => editDrop(ei, si, di, k2, v)} onAdd={() => addSet(ei)} onRemove={() => removeSet(ei)} />); });
             return b.kind === "superset" ? (
               <div key={`ss${b.items[0]}`} className="ss-block">
@@ -276,7 +277,7 @@ export default function WorkoutSession({ clientId, onClose }) {
   );
 }
 
-function ExerciseCard({ ex, info, best, isCurrent, coachFirst, chatNote, ssLabel, onToggle, onEdit, onToggleDrop, onEditDrop, onAdd, onRemove, refEl }) {
+function ExerciseCard({ ex, info, best, isCurrent, coachFirst, chatNote, ssLabel, onToggle, onEdit, onLighten, onToggleDrop, onEditDrop, onAdd, onRemove, refEl }) {
   const complete = ex.sets.every((x) => x.done && !x.drops?.some((d) => !d.done));
   const next = ex.sets.findIndex((x) => !x.done);
   // Bajada pendiente de una serie ya hecha: va antes que la siguiente serie
@@ -285,6 +286,8 @@ function ExerciseCard({ ex, info, best, isCurrent, coachFirst, chatNote, ssLabel
   const barbell = info.equipment === "Barra";
   const [how, setHow] = useState(false);
   const thumb = exerciseImage(info);
+  const planned = ex.sets.some((x) => x.planned);
+  const canLighten = ex.sets.some((x) => x.planned && !x.done && x.weight === "" && x.prevWeight > 0);
   const shownWeight = (() => { const st = ex.sets[next >= 0 ? next : ex.sets.length - 1]; return +(st.weight || st.prevWeight || 0); })();
   return (
     <section ref={refEl} className={`ex-card ${complete ? "complete" : ""}`} aria-label={info.name}>
@@ -302,7 +305,9 @@ function ExerciseCard({ ex, info, best, isCurrent, coachFirst, chatNote, ssLabel
         <div className="grow">
           <div className="section-title" style={{ fontSize: 22 }}>{ssLabel && <span className="ss-tag">{ssLabel}</span>}{info.name}</div>
           <button className="link-btn" style={{ fontSize: 13 }} onClick={() => setHow(true)}>Ver técnica</button>
-          <div className="small muted">Objetivo {ex.target.sets} × {ex.target.reps} · descanso {clock(parseRest(ex.target.rest))}</div>
+          {ex.rx
+            ? <div className="small"><span className="strong num">Plan: {ex.rx}</span> <span className="muted">· descanso {clock(parseRest(ex.target.rest))}</span></div>
+            : <div className="small muted">Objetivo {ex.target.sets} × {ex.target.reps} · descanso {clock(parseRest(ex.target.rest))}</div>}
           {best && best.weight > 0 && <div className="narrow-only small strong" style={{ color: "var(--yellow-ink)" }}>Récord {kg(best.weight)} kg</div>}
           {(ex.target.drop || ex.target.effort || ex.target.tempo) && (
             <div className="row wrap gap-xs" style={{ marginTop: 6 }}>
@@ -318,9 +323,14 @@ function ExerciseCard({ ex, info, best, isCurrent, coachFirst, chatNote, ssLabel
       {chatNote && chatNote.text !== ex.notes && <div className="note-box small chat-note" style={{ marginBottom: 10 }}><Icon name="chat" size={16} /><span><strong>{coachFirst} en el chat:</strong> {chatNote.text}</span></div>}
       {how && <ExerciseDetail ex={info} coachName={coachFirst} onClose={() => setHow(false)} />}
       {barbell && shownWeight > 20 && !complete && <div style={{ marginBottom: 8 }}><PlateLoader weight={shownWeight} /></div>}
+      {canLighten && (
+        <div className="row wrap gap-sm small muted" style={{ marginBottom: 8 }}>
+          <span>¿El peso se siente más pesado de lo indicado hoy?</span>
+          <button className="btn btn-quiet btn-sm" onClick={onLighten}><Icon name="trend" size={14} />Bajar 5 % las series que faltan</button>
+        </div>)}
 
       <div className="set-grid tiny muted strong" style={{ padding: "0 4px 6px" }}>
-        <span style={{ textAlign: "center" }}><span className="wide-only">Serie</span><span className="narrow-only">#</span></span><span>Anterior</span><span style={{ textAlign: "center" }}>Kg</span><span style={{ textAlign: "center" }}>Reps</span><span />
+        <span style={{ textAlign: "center" }}><span className="wide-only">Serie</span><span className="narrow-only">#</span></span><span>{planned ? "Plan" : "Anterior"}</span><span style={{ textAlign: "center" }}>Kg</span><span style={{ textAlign: "center" }}>Reps</span><span />
       </div>
       {ex.sets.map((st, si) => {
         const isNext = isCurrent && !dropNext && si === next;
@@ -331,7 +341,7 @@ function ExerciseCard({ ex, info, best, isCurrent, coachFirst, chatNote, ssLabel
               aria-label={`Serie ${si + 1}: ${st.kind === "w" ? "calentamiento" : st.kind === "f" ? "al fallo" : "normal"}. Toca para cambiar el tipo`} title="Tipo de serie: normal, C calentamiento, F al fallo">
               {st.kind === "w" ? "C" : st.kind === "f" ? "F" : si + 1}
             </button>
-            <span className="small muted ellipsis num">{st.prevWeight != null ? `${kg(st.prevWeight)} × ${st.prevReps}` : "—"}</span>
+            <span className={`small ellipsis num ${st.planned ? "strong" : "muted"}`} title={st.label || undefined}>{st.label ? `${st.label} · ` : ""}{st.prevWeight != null ? `${kg(st.prevWeight)} × ${st.prevReps}` : "—"}</span>
             <input className="set-input" inputMode="decimal" aria-label={`Peso serie ${si + 1}`} value={st.weight}
               placeholder={st.prevWeight != null ? String(st.prevWeight) : "kg"} onFocus={(e) => e.target.select()}
               onChange={(e) => /^\d{0,4}([.,]\d{0,2})?$/.test(e.target.value) && onEdit(si, "weight", e.target.value)} />

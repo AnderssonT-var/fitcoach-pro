@@ -732,3 +732,16 @@ li.ss-joined + li.in-ss { border-top-left-radius: 4px; border-top-right-radius: 
 .tone-bad { color: var(--red-ink); }
 .tone-warn { color: var(--yellow-ink); }
 .tone-ok { color: var(--green-ink, inherit); }
+
+/* Planificación por semanas */
+.plan-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.plan-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 8px 12px; }
+.plan-table td { text-align: left; vertical-align: top; padding: 9px 12px; border-top: 1px solid var(--line); }
+.plan-table th:first-child, .plan-table td:first-child { padding-left: 20px; width: 1%; }
+.plan-table tr.plan-now td { background: var(--blue-soft); }
+.week-bar { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 12px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
+.rx-line { font-variant-numeric: tabular-nums; }
+.week-grid { display: grid; grid-template-columns: 50px 54px 66px minmax(56px, auto) minmax(0, 1fr) 30px; gap: 6px; align-items: center; }
+.week-grid .input { padding-inline: 8px; }
+.week-grid input, .week-grid select { min-width: 0; }
+.plan-table td:nth-child(2), .plan-table th:nth-child(2) { width: 55%; }

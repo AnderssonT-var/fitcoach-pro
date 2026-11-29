@@ -9,6 +9,8 @@ import { GOALS } from "./Clients";
 import { DROP_DEFAULT, DROP_PCTS, dropLabel, isDrop } from "../../workout/dropset";
 import { RoutineBalance } from "../../workout/MuscleLoad";
 import { RIR_VALUES, RPE_VALUES, TEMPO_RE, effortLabel, supersets, tempoHelp } from "../../workout/techniques";
+import { PlanSettings, WeeksEditor, weekSummary } from "./PlanEditor";
+import { planWeek } from "../../lib/plan";
 
 const RESTS = [30, 45, 60, 75, 90, 120, 150, 180, 240];
 const blank = () => ({ name: "", goal: "Hipertrofia", frequency: 3, notes: "", days: [{ id: newUid(), name: "Día 1", exercises: [] }] });
@@ -21,7 +23,7 @@ export default function RoutineEditor({ clientId, slot = "current", self = false
   const user = userById(db, clientId);
   const first = user.name.split(" ")[0];
   const isPlan = slot === "plan";
-  const saved = (isPlan ? client.planRoutine : client.routine) ?? null;
+  const saved = (isPlan ? client.planRoutine : client.routineBase ?? client.routine) ?? null;
   const [draft, setDraft] = useState(() => (saved ? structuredClone(saved) : null));
   const [dayIdx, setDayIdx] = useState(0);
   const [picker, setPicker] = useState(false);
@@ -30,6 +32,7 @@ export default function RoutineEditor({ clientId, slot = "current", self = false
   const [askDiscard, setAskDiscard] = useState(false);
   const [askDelDay, setAskDelDay] = useState(false);
   const [view, setView] = useState(null);
+  const [weeksFor, setWeeksFor] = useState(null); // índice del ejercicio que se planifica por semanas
 
   const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved]);
 
@@ -79,6 +82,8 @@ export default function RoutineEditor({ clientId, slot = "current", self = false
           <button className="btn btn-quiet btn-sm" onClick={() => setAsTemplate(true)} disabled={!total}><Icon name="copy" size={16} />Guardar como plantilla</button>
         </div>}
       </section>
+
+      <PlanSettings draft={draft} up={up} self={self} />
 
       <section className="panel">
         <div className="panel-head" style={{ flexWrap: "wrap" }}>
@@ -152,6 +157,15 @@ export default function RoutineEditor({ clientId, slot = "current", self = false
                         <label className="field grow" style={{ minWidth: 180 }}><span className="tiny muted strong">{self ? "Nota" : `Nota para ${first}`}</span>
                           <input className="input" value={e.notes} onChange={(ev) => set("notes", ev.target.value)} placeholder="Opcional" /></label>
                       </div>
+                      {draft.plan && (
+                        <div className="row wrap gap-sm" style={{ alignItems: "center" }}>
+                          {e.weeks?.length
+                            ? <span className="tech-badge"><Icon name="calendar" size={13} />Por semanas · semana {planWeek(draft.plan)}: {weekSummary(e, { ...draft.plan, maxes: (draft.plan.maxes || []).map((m) => ({ ...m, kg: +m.kg || 0 })) }, planWeek(draft.plan))}</span>
+                            : <span className="tiny muted">Igual todas las semanas (en descarga, la mitad de series).</span>}
+                          <button className="btn btn-quiet btn-sm" onClick={() => setWeeksFor(i)}><Icon name="calendar" size={15} />{e.weeks?.length ? "Editar semanas" : "Planificar por semanas"}</button>
+                          {e.weeks?.length > 0 && <button className="btn btn-ghost btn-sm" onClick={() => upDay((d) => { d.exercises[i].weeks = []; delete d.exercises[i].max; })}>Quitar</button>}
+                        </div>
+                      )}
                       {tempoBad && <span className="tiny" style={{ color: "var(--red-ink)" }}>Tempo: 3 o 4 números separados por guiones, por ejemplo 3-1-1-0 (X = explosivo).</span>}
                       {isDrop(e) && (
                         <div className="drop-config">
@@ -195,6 +209,10 @@ export default function RoutineEditor({ clientId, slot = "current", self = false
         </div>
       </div>
 
+      {weeksFor != null && day.exercises[weeksFor] && draft.plan && (
+        <WeeksEditor exercise={day.exercises[weeksFor]} name={exerciseById(db, day.exercises[weeksFor].exId).name} plan={draft.plan} onClose={() => setWeeksFor(null)}
+          onSave={({ max, weeks }) => upDay((d) => { const x = d.exercises[weeksFor]; x.weeks = weeks; if (max) x.max = max; else delete x.max; })} />
+      )}
       {picker && <ExercisePicker dayName={day.name} onClose={() => setPicker(false)}
         onPick={(ex) => { upDay((d) => { d.exercises.push({ uid: newUid(), exId: ex.id, sets: ex.sets || 3, reps: String(ex.reps || "10"), rest: RESTS.includes(+ex.rest) ? +ex.rest : 90, notes: "" }); }); toast(`${ex.name} agregado`); }} />}
       {templates && <TemplatePicker onClose={() => setTemplates(false)} onPick={(t) => { setDraft({ ...cloneWithIds(t), name: draft.name || t.name }); setDayIdx(0); setTemplates(false); toast("Plantilla aplicada. Revisa y guarda"); }} />}

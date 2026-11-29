@@ -1211,7 +1211,7 @@ class AppStore extends ChangeNotifier {
     final a = <String, dynamic>{
       'id': _uidGen('w-'), 'clientId': clientId, 'dayId': day.s('id'), 'dayName': day.s('name'), 'routineName': routine!.s('name'),
       'startedAt': DateTime.now().toUtc().toIso8601String(), 'restEndsAt': null, 'restTotal': 0,
-      'exercises': day.lm('exercises').map((e) {
+      'exercises': day.lm('exercises').where((e) => !e.b('off')).map((e) {
         final last = lastPerformance(clientId, e.i('exId'));
         final lastSets = last?.lm('sets') ?? const <J>[];
         final nSets = math.max(1, e.i('sets', 1));
@@ -1219,15 +1219,22 @@ class AppStore extends ChangeNotifier {
         final drop = e.s('technique') == 'dropset' && (dropsCfg?.i('count') ?? 0) > 0
             ? {'count': dropsCfg!.i('count'), 'pct': dropsCfg.i('pct', 20), 'on': dropsCfg.s('on') == 'all' ? 'all' : 'last'}
             : null;
+        final targets = e.lm('targets'); // planificación por semanas: kilos y repeticiones de esta semana
+        final notes = [e.s('weekNote'), e.s('notes')].where((x) => x.isNotEmpty).join(' · ');
         return <String, dynamic>{
-          'exId': e.i('exId'), 'notes': e.s('notes'),
+          'exId': e.i('exId'), 'notes': notes.length > 300 ? notes.substring(0, 300) : notes,
+          if (e.s('rxText').isNotEmpty) 'rx': e.s('rxText'),
           'target': {
             'sets': nSets, 'reps': e.s('reps'), 'rest': e.i('rest'), if (drop != null) 'drop': drop,
             if (e.b('linkNext')) 'linkNext': true, if (e.m('effort') != null) 'effort': e.m('effort'), if (e.sn('tempo') != null) 'tempo': e.s('tempo'),
           },
           'sets': List.generate(nSets, (i) {
             final prev = lastSets.isEmpty ? null : (i < lastSets.length ? lastSets[i] : lastSets.last);
-            final st = <String, dynamic>{'weight': '', 'reps': '', 'prevWeight': prev?['weight'], 'prevReps': prev?['reps'], 'done': false};
+            final plan = i < targets.length ? targets[i] : null;
+            final planReps = plan == null ? null : int.tryParse(plan.s('reps'));
+            final st = plan != null
+                ? <String, dynamic>{'weight': '', 'reps': '', 'prevWeight': plan['kg'] ?? prev?['weight'], 'prevReps': planReps ?? prev?['reps'], 'planned': true, if (plan.s('label').isNotEmpty) 'label': plan.s('label'), 'done': false}
+                : <String, dynamic>{'weight': '', 'reps': '', 'prevWeight': prev?['weight'], 'prevReps': prev?['reps'], 'done': false};
             if (drop != null && (drop['on'] == 'all' || i == nSets - 1)) {
               st['drops'] = List.generate(drop['count'] as int, (k) => {'weight': '', 'reps': '', 'prevReps': prev?.lm('drops').elementAtOrNull(k)?['reps'], 'done': false});
             }

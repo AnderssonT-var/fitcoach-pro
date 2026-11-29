@@ -13,6 +13,7 @@ import { apiBase as apiBaseUrl, isNative as isNativeApp } from "./api";
 import { abs, api, getStateTag, hasSession, onLost, pollSeconds, resetStateTag, setStateTag, setSyncInfo, setTokens } from "./api";
 import { askPersist, kvGet, kvSet } from "./idb";
 import { addDays, repsLow, startOfDay, weekStart } from "../lib/format";
+import { resolveRoutine } from "../lib/plan";
 
 const LIBRARY = EXERCISE_LIBRARY.map((e) => ({ ...e, coachId: null }));
 const blank = (status) => ({
@@ -392,7 +393,9 @@ const REDUCERS = {
   routine(d, a) {
     const c = findClient(d, a.clientId);
     if (!c) return;
-    if (a.slot === "plan") c.planRoutine = a.routine; else c.routine = a.routine;
+    if (a.slot === "plan") c.planRoutine = a.routine;
+    else if (a.routine?.plan?.weeks) { c.routineBase = a.routine; c.routine = resolveRoutine(a.routine); }
+    else { c.routine = a.routine; delete c.routineBase; }
   },
   clientUpd(d, a) {
     const c = findClient(d, a.clientId);
@@ -725,9 +728,24 @@ export function addBodyWeight(clientId, kgValue) {
     ? act("POST", "/api/client/weight", { kg }, opt)
     : act("POST", `/api/coach/clients/${clientId}/weight`, { kg }, opt);
 }
+const cleanLine = (l) => ({ sets: Math.max(1, +l.sets || 1), reps: String(l.reps ?? ""), ...(l.pct != null && l.pct !== "" ? { pct: +l.pct } : {}),
+  ...(l.kg != null && l.kg !== "" ? { kg: +l.kg } : {}), ...(l.label ? { label: String(l.label).slice(0, 40) } : {}) });
+const cleanPlan = (p) => p && p.weeks ? {
+  start: p.start, weeks: +p.weeks, tzOffset: p.tzOffset ?? -new Date().getTimezoneOffset(), round: +p.round || 2.5,
+  blocks: (p.blocks || []).filter((b) => b.name).map((b) => ({ name: b.name, from: +b.from, to: +b.to })),
+  deloads: (p.deloads || []).map(Number).filter(Boolean), test: p.test ? +p.test : null,
+  maxes: (p.maxes || []).filter((m) => m.key).map((m) => ({ key: m.key, name: m.name || m.key, kg: +m.kg || 0, ...(m.exId ? { exId: +m.exId } : {}) })),
+  manualWeek: p.manualWeek ? +p.manualWeek : null, ...(p.note ? { note: p.note } : {}),
+} : null;
+const cleanPlanFields = (e) => ({
+  ...(e.max ? { max: e.max } : {}),
+  ...(Array.isArray(e.weeks) ? { weeks: e.weeks.map((w) => ({ w: +w.w, lines: (w.lines || []).map(cleanLine), ...(w.effort?.type ? { effort: { type: w.effort.type, value: +w.effort.value } } : {}), ...(w.note ? { note: w.note } : {}), ...(w.skip ? { skip: true } : {}) })) } : {}),
+  ...(e.alt?.exId ? { alt: { from: +e.alt.from || 1, exId: +e.alt.exId } } : {}),
+});
 const cleanRoutine = (r) => r && ({
   name: r.name || "", goal: r.goal || "", frequency: +r.frequency || 3, notes: r.notes || "",
-  days: r.days.map((d) => ({ id: d.id, name: d.name, exercises: d.exercises.map((e) => ({ uid: e.uid, exId: e.exId, sets: +e.sets || 1, reps: String(e.reps ?? ""), rest: +e.rest || 0, notes: e.notes || "",
+  ...(r.plan !== undefined ? { plan: cleanPlan(r.plan) } : {}),
+  days: r.days.map((d) => ({ id: d.id, name: d.name, exercises: d.exercises.map((e) => ({ ...cleanPlanFields(e), uid: e.uid, exId: e.exId, sets: +e.sets || 1, reps: String(e.reps ?? ""), rest: +e.rest || 0, notes: e.notes || "",
     technique: e.technique === "dropset" ? "dropset" : "normal", ...(e.technique === "dropset" && e.drops ? { drops: { count: +e.drops.count, pct: +e.drops.pct, on: e.drops.on === "all" ? "all" : "last" } } : {}),
     ...(e.linkNext ? { linkNext: true } : {}), ...(e.effort?.type ? { effort: { type: e.effort.type, value: +e.effort.value } } : {}),
     ...(e.tempo && /^[0-9X]{1,2}(-[0-9X]{1,2}){2,3}$/i.test(e.tempo) ? { tempo: e.tempo.toUpperCase() } : {}) })) })),
@@ -914,17 +932,20 @@ export function startWorkout(clientId, dayId) {
   const a = {
     id: uid("w-"), clientId, dayId: day.id, dayName: day.name, routineName: c.routine.name || "",
     startedAt: nowISO(), restEndsAt: null, restTotal: 0,
-    exercises: day.exercises.map((e) => {
+    exercises: day.exercises.filter((e) => !e.off).map((e) => {
       const last = lastPerformance(state, clientId, e.exId);
       const nSets = Math.max(1, +e.sets || 1);
       const drop = e.technique === "dropset" && e.drops?.count > 0 ? { count: +e.drops.count, pct: +e.drops.pct || 20, on: e.drops.on === "all" ? "all" : "last" } : null;
       return {
-        exId: e.exId, notes: e.notes || "",
+        exId: e.exId, notes: [e.weekNote, e.notes].filter(Boolean).join(" · ").slice(0, 300), ...(e.rxText ? { rx: e.rxText.slice(0, 200) } : {}),
         target: { sets: nSets, reps: String(e.reps), rest: +e.rest || 0, ...(drop ? { drop } : {}),
           ...(e.linkNext ? { linkNext: true } : {}), ...(e.effort?.type ? { effort: e.effort } : {}), ...(e.tempo ? { tempo: e.tempo } : {}) },
         sets: Array.from({ length: nSets }, (_, i) => {
           const prev = last?.sets[i] || last?.sets.at(-1);
-          const st = { weight: "", reps: "", prevWeight: prev?.weight ?? null, prevReps: prev?.reps ?? null, done: false };
+          const plan = e.targets?.[i]; // planificación por semanas: kilos y repeticiones de esta semana
+          const st = plan
+            ? { weight: "", reps: "", prevWeight: plan.kg ?? prev?.weight ?? null, prevReps: Number.isFinite(+plan.reps) && plan.reps !== "" ? +plan.reps : (prev?.reps ?? null), planned: true, ...(plan.label ? { label: plan.label } : {}), done: false }
+            : { weight: "", reps: "", prevWeight: prev?.weight ?? null, prevReps: prev?.reps ?? null, done: false };
           if (drop && (drop.on === "all" || i === nSets - 1)) st.drops = Array.from({ length: drop.count }, (_, k) => ({ weight: "", reps: "", prevReps: prev?.drops?.[k]?.reps ?? null, done: false }));
           return st;
         }),
