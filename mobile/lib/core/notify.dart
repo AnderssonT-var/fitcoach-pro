@@ -40,6 +40,7 @@ class Notify {
         ),
       );
       _ready = true;
+      await ensureChannel(); // canales con el tono nuevo (y se quitan los del pitido)
     } catch (e) {
       debugPrint('[notify] $e');
     }
@@ -109,7 +110,7 @@ class Notify {
 
   /// Canal propio para el fin del descanso: sonido de alarma de la app y vibración larga.
   NotificationDetails _restDetails() => NotificationDetails(
-        android: AndroidNotificationDetails('descanso_alarma', 'Fin de descanso',
+        android: AndroidNotificationDetails('descanso_v2', 'Fin de descanso',
             channelDescription: 'Suena y vibra cuando termina el descanso entre series.',
             importance: Importance.max, priority: Priority.max, icon: 'ic_stat_vytrafit', category: AndroidNotificationCategory.alarm,
             sound: const RawResourceAndroidNotificationSound('descanso'), playSound: true, audioAttributesUsage: AudioAttributesUsage.alarm,
@@ -117,10 +118,13 @@ class Notify {
         iOS: const DarwinNotificationDetails(presentSound: true),
       );
 
+  /// Tono de los avisos: campana suave de la app (res/raw/aviso.wav), no el pitido del sistema.
+  static const avisosChannel = 'avisos_v2';
   NotificationDetails _details(String channel, String name, {bool loud = false}) => NotificationDetails(
-        android: AndroidNotificationDetails(channel, name,
+        android: AndroidNotificationDetails(channel == 'avisos' ? avisosChannel : channel, name,
             importance: loud ? Importance.max : Importance.high, priority: loud ? Priority.max : Priority.high, icon: 'ic_stat_vytrafit',
-            category: loud ? AndroidNotificationCategory.alarm : AndroidNotificationCategory.reminder, enableVibration: true),
+            category: loud ? AndroidNotificationCategory.alarm : AndroidNotificationCategory.reminder, enableVibration: true,
+            sound: const RawResourceAndroidNotificationSound('aviso'), playSound: true),
         iOS: const DarwinNotificationDetails(presentSound: true),
       );
 
@@ -187,8 +191,13 @@ class Notify {
   Future<void> ensureChannel() async {
     if (!_ready) return;
     try {
-      await _android?.createNotificationChannel(const AndroidNotificationChannel('avisos', 'Avisos',
-          description: 'Mensajes de tu entrenador, pagos, reseñas y novedades.', importance: Importance.high));
+      await _android?.createNotificationChannel(const AndroidNotificationChannel(avisosChannel, 'Avisos',
+          description: 'Mensajes de tu entrenador, pagos, reseñas y novedades.', importance: Importance.high,
+          sound: RawResourceAndroidNotificationSound('aviso'), playSound: true));
+      // Los canales viejos tenían el pitido: Android no deja cambiar el tono de un canal, así que se reemplazan
+      for (final old in ['avisos', 'descanso_alarma']) {
+        await _android?.deleteNotificationChannel(channelId: old);
+      }
     } catch (_) {}
   }
 

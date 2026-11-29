@@ -5,6 +5,7 @@ import 'core/json.dart';
 import 'core/store.dart';
 import 'screens/auth/gates.dart';
 import 'screens/auth/login.dart';
+import 'screens/intro.dart';
 import 'screens/shell.dart';
 import 'ui/theme.dart';
 
@@ -56,7 +57,7 @@ class _VytrafitAppState extends State<VytrafitApp> with WidgetsBindingObserver {
           locale: const Locale('es'),
           supportedLocales: const [Locale('es'), Locale('en')],
           localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
-          home: const Root(),
+          home: const IntroGate(child: Root()),
         );
       },
     );

@@ -85,7 +85,8 @@ async function sendFcm(token, msg) {
     method: "POST", headers: { Authorization: `Bearer ${await fcmAccessToken()}`, "Content-Type": "application/json" },
     body: JSON.stringify({ message: { token, notification: { title: msg.title, body: msg.body },
       data: { page: msg.page || "", clientId: String(msg.params?.clientId || ""), kind: msg.kind || "" },
-      android: { priority: "high", notification: { tag: msg.tag || undefined, sound: "default" } } } }),
+      // Tono propio de la app (campana suave); las apps viejas sin ese canal usan el suyo
+      android: { priority: "high", notification: { tag: msg.tag || undefined, sound: "aviso", channel_id: "avisos_v2" } } } }),
   });
   if (r.ok) return { ok: true };
   const d = await r.json().catch(() => ({}));

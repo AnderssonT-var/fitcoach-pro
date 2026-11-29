@@ -98,7 +98,7 @@ export default function WorkoutSession({ clientId, onClose }) {
     // "ambient": el pitido se mezcla con la música del usuario en vez de pausarla (iPhone)
     try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch { /* nada */ }
     if (audio.current) { audio.current.resume?.(); return; }
-    try { audio.current = new (window.AudioContext || window.webkitAudioContext)(); } catch { /* sin audio */ }
+    try { audio.current = new (window.AudioContext || window.webkitAudioContext)(); loadChime(audio.current); } catch { /* sin audio */ }
   }
   function toggle(ei, si) {
     ensureAudio();
@@ -418,27 +418,31 @@ function ExitSheet({ onClose, onLeave, onDiscard }) {
   );
 }
 
-/** Alarma de fin de descanso: tres pares de tonos fuertes (~2 s), igual que en la app Android. */
+/** Alarma de fin de descanso: campana suave que sube (la misma de la app Android, public/sonidos/descanso.mp3).
+    Si el archivo aún no está cargado, se toca una campana sintetizada parecida. */
+let chime = null;
+function loadChime(ctx) {
+  if (!ctx || chime) return;
+  chime = fetch(`${import.meta.env.BASE_URL}sonidos/descanso.mp3`).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).catch(() => (chime = null));
+}
 function beep(ctx) {
   if (!ctx) return;
   try {
     ctx.resume?.();
-    const t0 = ctx.currentTime + 0.02;
-    const master = ctx.createGain();
-    master.gain.value = 0.9;
-    master.connect(ctx.destination);
-    for (let k = 0; k < 3; k++) {
-      [[988, 0, 0.13], [1319, 0.19, 0.18]].forEach(([f, at, dur]) => {
-        const start = t0 + k * 0.69 + at;
-        const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
-        o.type = "square"; o.frequency.value = f; o2.frequency.value = f * 2;
-        g.gain.setValueAtTime(0.0001, start);
-        g.gain.exponentialRampToValueAtTime(0.5, start + 0.01);
-        g.gain.setValueAtTime(0.5, start + dur - 0.03);
-        g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-        o.connect(g); o2.connect(g); g.connect(master);
-        o.start(start); o2.start(start); o.stop(start + dur + 0.02); o2.stop(start + dur + 0.02);
+    Promise.resolve(chime).then((buf) => {
+      if (buf instanceof AudioBuffer) { const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start(); return; }
+      const t0 = ctx.currentTime + 0.02;
+      for (const rep of [0, 0.95]) [1318.5, 1661.2, 1975.5].forEach((f, k) => {
+        const start = t0 + rep + k * 0.13;
+        for (const [ratio, amp, decay] of [[1, 0.5, 0.42], [2, 0.16, 0.25], [3.01, 0.06, 0.17]]) {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = "sine"; o.frequency.value = f * ratio;
+          g.gain.setValueAtTime(0.0001, start);
+          g.gain.exponentialRampToValueAtTime(amp, start + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0001, start + decay * 4);
+          o.connect(g); g.connect(ctx.destination); o.start(start); o.stop(start + decay * 4 + 0.05);
+        }
       });
-    }
+    });
   } catch { /* nada */ }
 }

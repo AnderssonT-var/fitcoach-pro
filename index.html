@@ -17,6 +17,32 @@
     <title>VYTRAFIT</title>
   </head>
   <body>
+    <!-- Intro al abrir la app (una vez por sesión; con «reducir movimiento» no se muestra). La app carga por debajo. -->
+    <div id="vf-intro" aria-hidden="true">
+      <style>
+        #vf-intro{position:fixed;inset:0;z-index:9999;background:#050607;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .45s ease,transform .45s ease;cursor:pointer}
+        #vf-intro.out{opacity:0;transform:scale(1.12);pointer-events:none}
+        #vf-intro svg{width:132px;height:132px;overflow:visible}
+        #vf-intro .ln{stroke:#fff;stroke-width:2.6;stroke-linecap:round;fill:none;stroke-dasharray:12;stroke-dashoffset:12;animation:vfDraw .5s cubic-bezier(.65,0,.35,1) forwards,vfNeon .5s ease .85s forwards}
+        #vf-intro .ring{fill:none;stroke:#34F58F;stroke-width:.3;opacity:0;animation:vfRing .8s ease .8s forwards}
+        #vf-intro .glow{filter:drop-shadow(0 0 6px rgba(52,245,143,.75))}
+        #vf-intro .w{display:flex;font:800 34px/1 Sora,Inter,system-ui,sans-serif;letter-spacing:2px}
+        #vf-intro .w span{opacity:0;transform:translateY(18px);animation:vfUp .55s cubic-bezier(.2,.8,.2,1) forwards;color:#fff}
+        #vf-intro .w span.g{color:#34F58F}
+        #vf-intro .t{font:600 11.5px Sora,Inter,system-ui,sans-serif;letter-spacing:3.2px;color:#8A9397;opacity:0;animation:vfIn .5s ease 1.45s forwards}
+        @keyframes vfDraw{to{stroke-dashoffset:0}} @keyframes vfNeon{to{stroke:#34F58F}}
+        @keyframes vfRing{to{opacity:.35}} @keyframes vfUp{to{opacity:1;transform:none}} @keyframes vfIn{to{opacity:1}}
+      </style>
+      <svg viewBox="0 0 24 24"><circle class="ring" cx="12" cy="12" r="10.8"/><g class="glow">
+        <path class="ln" d="M12 12H6.5M12 12h5.5" style="animation-delay:.1s,.85s"/>
+        <path class="ln" d="M6.5 12V6.5M6.5 12v5.5" style="animation-delay:.25s,.85s"/>
+        <path class="ln" d="M17.5 12V6.5M17.5 12v5.5" style="animation-delay:.35s,.85s"/>
+        <path class="ln" d="M3.5 12V9M3.5 12v3" style="animation-delay:.48s,.85s"/>
+        <path class="ln" d="M20.5 12V9M20.5 12v3" style="animation-delay:.56s,.85s"/></g></svg>
+      <div class="w"><span style="animation-delay:.8s">V</span><span style="animation-delay:.89s">Y</span><span style="animation-delay:.98s">T</span><span style="animation-delay:1.07s">R</span><span class="g" style="animation-delay:1.16s">A</span><span class="g" style="animation-delay:1.25s">F</span><span class="g" style="animation-delay:1.34s">I</span><span class="g" style="animation-delay:1.43s">T</span></div>
+      <div class="t">ENTRENA · MIDE · PROGRESA</div>
+      <script src="./intro.js"></script>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
