@@ -12,6 +12,9 @@ Escribe:
   server/exmap.json                 id viejo -> id nuevo (migración de rutinas e historial)
   $MEDIA_OUT/a/<id>.webp            animación (180x180)
   $MEDIA_OUT/t/<id>.webp            miniatura
+
+Además agrega EXTRAS: ejercicios que no están en el dataset, con animación propia hecha con el
+personaje 3D (tools/anim: render.cjs + pack.py). Sus medios se generan aparte, con ids desde 20000.
 """
 import json, os, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -89,6 +92,21 @@ def convert(job):
     return nid
 
 
+EXTRAS = [  # ejercicios propios (ids 20000+), animación hecha con tools/anim
+    {"id": 20001, "name": "Sentadilla péndulo", "muscle": "Cuádriceps", "equipment": "Máquina", "level": "Intermedio", "type": "Fuerza",
+     "primary": ["quadriceps"], "secondary": ["glutes", "hamstrings", "calves"],
+     "cues": "Espalda pegada al respaldo y talones apoyados; deja que las rodillas pasen la punta del pie y baja hasta el fondo sin despegar la cadera.",
+     "steps": ["Sube a la plataforma inclinada con los pies al ancho de la cadera y apoya la espalda en el respaldo.",
+               "Coloca los hombros bajo las almohadillas y sujeta los agarres.",
+               "Quita el seguro y baja doblando las rodillas: el brazo del péndulo te lleva hacia abajo y un poco hacia atrás.",
+               "Baja hasta que los muslos pasen la paralela, con los talones apoyados.",
+               "Empuja con todo el pie para volver arriba sin bloquear del todo las rodillas."],
+     "sets": 4, "reps": "8-12", "rest": 120, "images": 0, "media": 1},
+]
+# ids viejos que corresponden a un ejercicio propio (tienen prioridad sobre mapa.txt)
+EXTRA_MAP = {"194": 20001}
+
+
 def main():
     data = json.load(open(os.path.join(DATASET, "data", "exercises.json")))
     names = dict(l.rstrip("\n").split("|", 1) for l in open(NAMES, encoding="utf-8") if "|" in l)
@@ -113,6 +131,7 @@ def main():
             "steps": steps, "sets": sets, "reps": reps, "rest": rest, "images": 0, "media": 1,
         })
         jobs.append((os.path.join(DATASET, x["gif_url"]), os.path.join(DATASET, x["image"]), nid))
+    lib.extend(dict(e) for e in EXTRAS)
     lib.sort(key=lambda e: (e["muscle"], e["name"]))
     os.makedirs(os.path.join(MEDIA_OUT, "a"), exist_ok=True)
     os.makedirs(os.path.join(MEDIA_OUT, "t"), exist_ok=True)
@@ -120,9 +139,10 @@ def main():
         done = sum(1 for _ in ex.map(convert, jobs, chunksize=16))
     print("medios:", done)
 
-    head = ("/* Biblioteca de ejercicios precargada (1.324).\n"
+    head = ("/* Biblioteca de ejercicios precargada (1.325).\n"
             "   Datos: exercises-dataset de hasaneyldrm (MIT), nombres traducidos al español.\n"
-            "   Animaciones: © Gym visual — https://gymvisual.com/ (con licencia), servidas en /media/ejercicios/a|t/<id>.webp\n"
+            "   Animaciones: © Gym visual — https://gymvisual.com/ (con licencia), servidas en /media/ejercicios/a|t/<id>.webp;\n"
+            "   las de ids 20000+ son propias, hechas con el personaje 3D (tools/anim).\n"
             "   Generado con tools/exercises/build.py: no editar a mano. */\n\n")
     with open(os.path.join(ROOT, "src/store/exercises.js"), "w", encoding="utf-8") as f:
         f.write(head + "export const EXERCISE_LIBRARY = " + json.dumps(lib, ensure_ascii=False, separators=(",", ":")) + ";\n")
@@ -133,7 +153,7 @@ def main():
     for old, ds in old2ds.items():
         nid = OFFSET + int(ds)
         if nid not in ids: sys.exit(f"mapa: {old} -> {ds} no existe")
-        exmap[old] = nid
+        exmap[old] = EXTRA_MAP.get(old, nid)
     with open(os.path.join(ROOT, "server/exmap.json"), "w") as f:
         json.dump(exmap, f, separators=(",", ":"))
     print("ejercicios:", len(lib), "· mapa:", len(exmap))
