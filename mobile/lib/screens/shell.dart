@@ -26,6 +26,7 @@ import 'coach/payments.dart';
 import 'coach/subscription.dart';
 import 'shared/community.dart';
 import 'shared/messages.dart';
+import 'shared/music.dart';
 import 'workout/session.dart';
 
 class TabDef {
@@ -177,7 +178,9 @@ class _ShellState extends State<Shell> {
             ]),
             bottomNavigationBar: locked
                 ? null
-                : DecoratedBox(
+                : Column(mainAxisSize: MainAxisSize.min, children: [
+                    const MiniPlayer(), // «Tu música»: solo aparece mientras suena algo
+                    DecoratedBox(
                     decoration: BoxDecoration(border: Border(top: BorderSide(color: t.line))),
                     child: NavigationBar(
                       selectedIndex: index,
@@ -200,6 +203,7 @@ class _ShellState extends State<Shell> {
                       ],
                     ),
                   ),
+                  ]),
           ),
         ),
       );

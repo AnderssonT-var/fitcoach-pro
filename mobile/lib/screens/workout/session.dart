@@ -13,6 +13,7 @@ import '../../core/format.dart';
 import '../../core/json.dart';
 import '../../core/notify.dart';
 import '../../core/store.dart';
+import '../shared/music.dart';
 import '../../core/techniques.dart';
 import '../../ui/charts.dart';
 import '../../ui/muscle_map.dart';
@@ -326,6 +327,7 @@ class _WorkoutSessionState extends State<WorkoutSession> with WidgetsBindingObse
                               style: context.tt.displaySmall?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
                         ]),
                       ),
+                      if (stage == _Stage.train) const MusicToggle(),
                       if (stage == _Stage.train)
                         FilledButton(onPressed: () => setState(() => stage = _Stage.finish), style: FilledButton.styleFrom(minimumSize: const Size(0, 42)), child: const Text('Terminar'))
                       else
@@ -355,6 +357,7 @@ class _WorkoutSessionState extends State<WorkoutSession> with WidgetsBindingObse
                     controller: scroll,
                     padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
                     children: [
+                      const Padding(padding: EdgeInsets.only(bottom: 14), child: MusicCard()),
                       for (final b in blocksOf(exs.map((e) => e.m('target') ?? <String, dynamic>{}).toList()))
                         Padding(
                           padding: const EdgeInsets.only(bottom: 14),

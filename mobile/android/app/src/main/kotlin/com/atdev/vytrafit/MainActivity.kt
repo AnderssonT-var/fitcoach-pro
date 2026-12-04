@@ -14,9 +14,11 @@ import io.flutter.plugin.common.MethodChannel
 /** Alarma de fin de descanso: suena (volumen de alarma) y vibra, aunque las notificaciones estén apagadas. */
 class MainActivity : FlutterActivity() {
     private var player: MediaPlayer? = null
+    private var music: MusicBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        music = MusicBridge(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vytrafit/alarm").setMethodCallHandler { call, result ->
             when (call.method) {
                 "ring" -> {
@@ -66,6 +68,8 @@ class MainActivity : FlutterActivity() {
             else @Suppress("DEPRECATION") v.vibrate(pattern, -1)
         } catch (_: Exception) { }
     }
+
+    override fun onResume() { super.onResume(); music?.refresh() }
 
     override fun onDestroy() { stop(); super.onDestroy() }
 }

@@ -39,11 +39,26 @@
             </intent-filter>
         </receiver>
         <meta-data android:name="flutterEmbedding" android:value="2" />
+        <!-- «Tu música»: Android solo deja ver y controlar la música de otras apps con «acceso a notificaciones» -->
+        <service android:name=".MusicListener" android:exported="false" android:label="VYTRAFIT · Tu música"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <!-- Notificaciones del servidor (Firebase): ícono y canal «Avisos» -->
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_vytrafit" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="avisos_v2" />
     </application>
     <queries>
+        <!-- Apps de música que «Tu música» puede abrir -->
+        <package android:name="com.spotify.music" />
+        <package android:name="com.google.android.apps.youtube.music" />
+        <package android:name="com.apple.android.music" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_MUSIC" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
