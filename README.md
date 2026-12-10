@@ -26,15 +26,17 @@ Plataforma para entrenadores personales con modelo de licencias. Funciona en PC,
 
 ## Biblioteca de ejercicios
 
-Cada entrenador empieza con **217 ejercicios precargados**, incluidas máquinas Hammer Strength (press de pecho, inclinado, declinado, de hombros, remo Iso-Lateral, remo alto, jalón), máquina Smith, poleas, sentadilla péndulo, belt squat, V-squat, hack, hip thrust en máquina y barra hexagonal. Cada uno trae:
+Cada entrenador empieza con **1.326 ejercicios precargados**, cada uno con su **animación** de la técnica y su miniatura, servidas por el servidor en `/media/ejercicios/a|t/<id>.webp` (no van dentro del APK). Cada ejercicio trae:
 
-- Fotos de la posición inicial y final (se animan en la ficha). Los 24 ejercicios que no existen en la base de imágenes muestran el mapa muscular en su lugar.
-- Mapa muscular de frente y espalda con los músculos principales y secundarios resaltados.
-- Pasos de ejecución, un consejo técnico y series/reps/descanso sugeridos que se usan al agregarlo a una rutina.
+- Animación de la técnica (en la ficha, la rutina y el entrenamiento) y miniatura para las listas.
+- Músculo, equipo, nivel, músculos principales y secundarios (mapa muscular) y pasos de ejecución en español.
+- Series, repeticiones y descanso sugeridos que se usan al agregarlo a una rutina.
 
-Se filtran por **categoría** (pecho, espalda, hombros, bíceps, tríceps, antebrazos, abdomen, glúteos, cuádriceps, isquiotibiales, pantorrillas, cuerpo completo, cardio y estiramiento), por **equipo** (incluye Hammer Strength y máquina Smith), por **nivel** y tocando un músculo en el cuerpo, con búsqueda por nombre o músculo. El entrenador puede crear los suyos con su propia imagen y músculos.
+Se filtran por **categoría**, **equipo**, **nivel** y tocando un músculo en el cuerpo, con búsqueda por nombre o músculo. El entrenador puede crear los suyos con su propia imagen y músculos.
 
-Imágenes y datos base: [Free Exercise DB](https://github.com/yuhonas/free-exercise-db) (dominio público, Unlicense). Nombres, pasos y consejos traducidos y adaptados al español. Las imágenes están en `public/ejercicios/`.
+- **Datos:** [exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset) (MIT), con nombres y pasos traducidos al español (`tools/exercises/build.py`).
+- **Animaciones:** © [Gym visual](https://gymvisual.com/), con licencia. Los ejercicios que no trae el dataset (ids 20000+, por ejemplo Sentadilla péndulo y Belt squat) se generan con `tools/exercises/extras.py`.
+- Las rutinas, récords e historial de la biblioteca anterior (217 ejercicios) se pasaron a los ids nuevos (`server/exmap.json`).
 
 ## Mapa muscular
 
@@ -66,6 +68,13 @@ En la ficha de cada cliente, el entrenador tiene:
 - **Medidas:** peso, % de grasa, cintura, cadera, pecho, brazo y muslo, con gráfico de evolución.
 - **Fotos de progreso:** subida de varias fotos (frente, perfil, espalda), galería por fecha y comparación antes/después. El cliente también puede subir las suyas.
 - **Notas privadas:** por categoría (técnica, lesión, nutrición, pagos), fijables arriba. El cliente no las ve.
+- **Necesitan atención:** en el inicio, quién bajó su cumplimiento, dejó de entrenar, tiene un check-in sin revisar, un pago vencido o un comprobante por confirmar, no tiene rutina o escribió.
+- **Cumplimiento** a 7, 30 y 90 días (entrenamientos hechos frente a los planificados), con filtros «En riesgo» y «Check-in por revisar» y etiquetas propias.
+- **Cuestionario de inicio:** objetivo, experiencia, días, lugar, lesiones y notas que el asesorado llena al entrar.
+- **Check-in semanal:** peso, cintura, fotos, energía, sueño, estrés, hambre y las preguntas del entrenador; se revisa lado a lado con el anterior y la respuesta le llega como mensaje.
+- **Hábitos diarios** (sueño, agua, pasos, proteína o los que defina el entrenador) con cuadrícula de 14 días.
+- **Nutrición:** calorías, macros, comidas del plan, agua y registro de lo que come con foto.
+- **Programas por fases** y **planificación por semanas (mesociclos):** bloques, descargas, máximos (1RM) y kilos por semana; la fase en curso pasa a ser la rutina sola y el entrenamiento llega precargado.
 
 ## Funciones principales
 
@@ -81,10 +90,16 @@ En la ficha de cada cliente, el entrenador tiene:
 | Pagos | Mensualidades automáticas del mes, pendientes y vencidos por fecha, registro con método de pago |
 | Comunicación | Mensajes 1 a 1, comunidad con publicaciones, retos, me gusta, comentarios y tabla del mes |
 | Progreso | Entrenamientos por semana, volumen, peso corporal y récords personales |
+| Insignias | Rango por XP (Bronce I a Élite) y 13 logros con su avance; en Progreso y en la ficha del asesorado |
+| Series | Normales, de calentamiento (C) y al fallo (F); el calentamiento no cuenta para récords |
+| Automatizaciones | Bienvenida, aviso de check-in, aviso por inactividad, felicitación de récords y cambio de fase |
+| Cobro en línea | Enlace de pago, indicaciones y planes del entrenador; el asesorado paga y avisa con su comprobante |
+| Notas de voz | En el chat, de hasta 3 minutos |
+| Tu música (Android) | Controla la música de cualquier app (Spotify, YouTube Music, Apple Music…) desde el entrenamiento y un mini reproductor |
 
 ## Diseño
 
-Lenguaje visual estilo Apple: tipografía del sistema (SF Pro en Mac y iPhone, Inter en el resto), fondos agrupados, listas con separadores finos, controles segmentados, barras translúcidas y colores de sistema de iOS. Tema claro y oscuro.
+Estilo oscuro con acento neón (`#34F58F`), tipografías Sora (títulos) e Inter (texto), tarjetas redondeadas y el color de marca de cada entrenador. Al abrir la app hay una intro animada (la mancuerna en neón y VYTRAFIT letra por letra) y los avisos usan tonos propios de campana (`tools/sonidos/generar.py`).
 
 ## Seguridad
 
@@ -112,9 +127,9 @@ El administrador fija el **precio por mes** y los descuentos de 3, 6 y 12 meses,
 
 ## Tecnologías
 
-- **App:** React 18 · Vite 5 · JavaScript · CSS · SVG interactivo
+- **Web:** React 18 · Vite · JavaScript · CSS · SVG interactivo (instalable como PWA)
 - **Servidor:** Node.js · Express · Knex · MySQL (SQLite para desarrollo) · bcrypt · JWT · Zod · Helmet
-- **Android:** Capacitor 7, compilado en GitHub Actions
+- **Android:** Flutter (`mobile/`), compilado en GitHub Actions; notificaciones con Firebase, modo sin conexión y «Tu música» (Kotlin)
 
 ## Publicar en producción (Hostinger u otro hosting con Node.js)
 
@@ -190,6 +205,7 @@ También se puede crear o cambiar el administrador con `npm run create-admin -- 
 El APK se compila en GitHub Actions (`.github/workflows/android.yml`) y se publica en **Releases**:
 
 - Automático al subir una etiqueta: `git tag v1.0.0 && git push origin v1.0.0`
+- O con un commit a `main` que diga `[apk]` en el mensaje (versión `2.0.<número de compilación>`).
 - O desde la pestaña **Actions → App Android → Run workflow**, escribiendo la dirección del servidor.
 
 Por defecto la app usa `https://vytra.fit`. Para otro servidor, configura la variable del repositorio `API_URL` (Settings → Secrets and variables → Actions → Variables) con la dirección del servidor, por ejemplo `https://app.tudominio.com`. Si no está definida, la app la pregunta la primera vez.
@@ -218,11 +234,11 @@ src/
   pages/      auth · admin · coach · client · shared · legal
   workout/    entrenamiento en vivo, historial y progreso
   ui/         componentes, mapa muscular y gráficos
-android/      proyecto Android (Capacitor)
+mobile/       app Android nativa (Flutter): la que se publica en Releases
+android/      proyecto Android anterior (Capacitor)
+tools/        biblioteca de ejercicios (exercises/) y tonos de aviso (sonidos/)
 ```
 
----
-Desarrollado por [Andersson Toapanta (A.T.)](https://anderssont-var.github.io/AnderssonT-var.github/)
 
 ## Página de presentación de cada entrenador
 
@@ -231,3 +247,6 @@ Desarrollado por [Andersson Toapanta (A.T.)](https://anderssont-var.github.io/An
 - «Trabajemos juntos» abre WhatsApp con un mensaje listo; «Iniciar sesión» lleva a `/#<enlace>`, el acceso con la marca del entrenador.
 - El servidor arma el HTML (`server/landing.js`): sin scripts, carga rápida y vista previa al compartir por WhatsApp. Las fotos se comprimen en el equipo y se guardan como archivos públicos (`/p/img/<id>`); las que dejan de usarse se borran solas.
 - Sin publicar (o sin licencia vigente), el enlace lleva directo al acceso. La vista previa privada usa `?preview=<firma>`.
+
+---
+Desarrollado por [Andersson Toapanta (A.T.)](https://anderssont-var.github.io/AnderssonT-var.github/)
