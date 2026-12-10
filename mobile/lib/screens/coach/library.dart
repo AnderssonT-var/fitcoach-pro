@@ -1,4 +1,4 @@
-// Biblioteca del entrenador: más de 200 ejercicios, los propios y las plantillas.
+// Biblioteca del entrenador: 1.326 ejercicios con animación, los propios y las plantillas.
 import 'package:flutter/material.dart';
 
 import '../../app.dart';

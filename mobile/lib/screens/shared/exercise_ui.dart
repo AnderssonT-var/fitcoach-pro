@@ -43,7 +43,7 @@ class ExThumb extends StatelessWidget {
   }
 }
 
-/// Ficha del ejercicio con fotos de inicio y final que se alternan.
+/// Ficha del ejercicio: animación de la técnica (o las fotos del ejercicio propio), músculos y pasos.
 Future<void> showExercise(BuildContext context, J ex, {String? coachName, Widget Function(BuildContext)? footer}) {
   return showSheet(context, title: ex.s('name'), full: true, footer: footer, builder: (_) => _ExerciseDetail(ex: ex, coachName: coachName));
 }

@@ -16,7 +16,7 @@ export default function Library() {
   return (
     <div className="page">
       <div className="page-head">
-        <div><h1>Biblioteca</h1><p>Más de 200 ejercicios listos con fotos, músculos trabajados y técnica. Agrega los tuyos y arma plantillas.</p></div>
+        <div><h1>Biblioteca</h1><p>1.326 ejercicios con animación de la técnica y músculos trabajados. Agrega los tuyos y arma plantillas.</p></div>
       </div>
       <div className="tabs" role="tablist">
         <button role="tab" className="tab" aria-selected={tab === "ejercicios"} onClick={() => setTab("ejercicios")}>Ejercicios</button>

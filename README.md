@@ -10,13 +10,33 @@ Plataforma para entrenadores personales con modelo de licencias. Funciona en PC,
 
 ![Panel del entrenador](docs/capturas/entrenador.jpg)
 
-**Administrador: licencias**
+**Biblioteca: 1.326 ejercicios con animación, filtros por músculo y equipo**
 
-![Licencias del administrador](docs/capturas/admin.jpg)
+![Biblioteca de ejercicios](docs/capturas/biblioteca.jpg)
+
+**Ficha de ejercicio: animación, mapa muscular y pasos (Belt squat, nuevo)**
+
+![Ficha del Belt squat](docs/capturas/ejercicio.jpg)
 
 **Cliente: entrenamiento del día**
 
 ![Inicio del cliente](docs/capturas/cliente.jpg)
+
+**Entrenamiento en vivo: series, récords, discos por lado y descanso**
+
+![Entrenamiento en vivo](docs/capturas/entrenamiento.jpg)
+
+**Insignias: rangos de Bronce a Élite y 13 logros**
+
+![Insignias del cliente](docs/capturas/insignias.jpg)
+
+**App Android: inicio y entrenamiento**
+
+![App en el celular](docs/capturas/celular.jpg)
+
+**Administrador: licencias**
+
+![Licencias del administrador](docs/capturas/admin.jpg)
 
 ## Roles
 
