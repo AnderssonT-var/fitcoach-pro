@@ -30,6 +30,7 @@ import { idempotency, syncReport, trackDevice } from "./sync.js";
 import { loadLevel, pollSeconds, stateGate } from "./load.js";
 import { FULL_DAYS } from "./history.js";
 import { signupRouter } from "./routes/signup.js";
+import { panelRouter } from "./routes/panel.js";
 
 const VERSION = APP_VERSION;
 const DB_CONN_ERR = /ECONNRESET|EPIPE|PROTOCOL_CONNECTION_LOST|ETIMEDOUT|Connection lost|Can't add new command when connection is in closed state/;
@@ -132,6 +133,7 @@ export function createApp() {
   });
 
   app.get("/api/health", h(async (_req, res) => { await knex.raw("select 1"); res.json({ ok: true, version: VERSION, time: nowISO() }); }));
+  app.use("/api/panel-tovel", panelRouter); // resumen de solo lectura para el Panel de Tovel (con clave propia)
   app.use("/api/public/signup", signupRouter);
   app.use("/api/public", publicRouter);
   app.use("/api/cron", cronRouter);
